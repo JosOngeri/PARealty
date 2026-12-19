@@ -1,7 +1,4 @@
-import { cookies } from 'next/headers';
-
-const SESSION_COOKIE = 'pn_session';
-const SESSION_MAX_AGE = 60 * 60 * 24 * 7; // 7 days
+const SESSION_KEY = 'pn_session';
 
 export interface SessionUser {
   id: string;
@@ -14,19 +11,13 @@ export interface SessionUser {
 }
 
 export async function createSession(user: SessionUser) {
-  const cookieStore = await cookies();
-  cookieStore.set(SESSION_COOKIE, JSON.stringify(user), {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: SESSION_MAX_AGE,
-    path: '/',
-  });
+  if (typeof window === 'undefined') return;
+  window.localStorage.setItem(SESSION_KEY, JSON.stringify(user));
 }
 
 export async function getSession(): Promise<SessionUser | null> {
-  const cookieStore = await cookies();
-  const raw = cookieStore.get(SESSION_COOKIE)?.value;
+  if (typeof window === 'undefined') return null;
+  const raw = window.localStorage.getItem(SESSION_KEY);
   if (!raw) return null;
   try {
     return JSON.parse(raw) as SessionUser;
@@ -36,6 +27,6 @@ export async function getSession(): Promise<SessionUser | null> {
 }
 
 export async function deleteSession() {
-  const cookieStore = await cookies();
-  cookieStore.delete(SESSION_COOKIE);
+  if (typeof window === 'undefined') return;
+  window.localStorage.removeItem(SESSION_KEY);
 }

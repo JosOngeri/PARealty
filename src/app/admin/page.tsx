@@ -1,19 +1,45 @@
-import { redirect } from 'next/navigation';
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { getSession } from '@/lib/session';
+import { getSession, type SessionUser } from '@/lib/session';
 import { logout } from '@/app/actions/auth';
 
-export default async function AdminDashboardPage() {
-  const session = await getSession();
-  if (!session) redirect('/login');
-  if (session.role !== 'admin') redirect('/dashboard');
+export default function AdminDashboardPage() {
+  const router = useRouter();
+  const [session, setSession] = useState<SessionUser | null>(null);
+  const [stats, setStats] = useState({ properties: 0, users: 0, agents: 0, inquiries: 0 });
 
-  // Fetch stats from admin service
-  let stats = { properties: 0, users: 0, agents: 0, inquiries: 0 };
-  try {
-    const res = await fetch('http://localhost:3004/api/dashboard/stats', { cache: 'no-store' });
-    if (res.ok) stats = await res.json();
-  } catch {}
+  useEffect(() => {
+    let active = true;
+    getSession().then(async (user) => {
+      if (!active) return;
+      if (!user) {
+        router.replace('/login');
+        return;
+      }
+      if (user.role !== 'admin') {
+        router.replace('/dashboard');
+        return;
+      }
+      setSession(user);
+      try {
+        const res = await fetch('http://localhost:3004/api/dashboard/stats', { cache: 'no-store' });
+        if (res.ok && active) setStats(await res.json());
+      } catch {}
+    });
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
+  const handleLogout = async () => {
+    await logout();
+    router.push('/login');
+  };
+
+  if (!session) return null;
 
   return (
     <div className="min-h-screen bg-[#F5F5F0]">
@@ -25,11 +51,9 @@ export default async function AdminDashboardPage() {
         <div className="flex items-center gap-4">
           <span className="text-xs bg-red-100 text-red-700 px-2 py-1 rounded font-medium">ADMIN</span>
           <span className="text-gray-700 text-sm font-medium">{session.firstName} {session.lastName}</span>
-          <form action={logout}>
-            <button type="submit" className="text-sm text-gray-500 hover:text-gray-800 transition">
-              Sign out
-            </button>
-          </form>
+          <button type="button" onClick={handleLogout} className="text-sm text-gray-500 hover:text-gray-800 transition">
+            Sign out
+          </button>
         </div>
       </nav>
 

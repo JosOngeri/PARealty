@@ -1,6 +1,3 @@
-'use server';
-
-import { redirect } from 'next/navigation';
 import { createSession, deleteSession } from '@/lib/session';
 
 const USER_SERVICE = process.env.NEXT_PUBLIC_USER_SERVICE_URL || 'http://localhost:3002';
@@ -14,6 +11,7 @@ export type AuthState = {
     general?: string[];
   };
   message?: string;
+  success?: boolean;
 } | undefined;
 
 export async function login(state: AuthState, formData: FormData): Promise<AuthState> {
@@ -50,7 +48,7 @@ export async function login(state: AuthState, formData: FormData): Promise<AuthS
     token:     data.token,
   });
 
-  redirect('/dashboard');
+  return { success: true };
 }
 
 export async function register(state: AuthState, formData: FormData): Promise<AuthState> {
@@ -92,10 +90,9 @@ export async function register(state: AuthState, formData: FormData): Promise<Au
     token:     data.token,
   });
 
-  redirect('/dashboard');
+  return { success: true };
 }
 
 export async function logout() {
   await deleteSession();
-  redirect('/login');
 }
