@@ -96,6 +96,10 @@ Located in a prime area with easy access to shopping malls, restaurants, interna
   }
 };
 
+export function generateStaticParams() {
+  return ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((id) => ({ id }));
+}
+
 export default function PropertyDetailPage() {
   const property = sampleProperty;
 

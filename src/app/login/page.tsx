@@ -1,11 +1,19 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { login } from '@/app/actions/auth';
 
 export default function LoginPage() {
+  const router = useRouter();
   const [state, action, pending] = useActionState(login, undefined);
+
+  useEffect(() => {
+    if (state?.success) {
+      router.push('/dashboard');
+    }
+  }, [state?.success, router]);
 
   return (
     <div className="min-h-screen flex bg-[#F5F5F0]">
